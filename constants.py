@@ -1,0 +1,11 @@
+
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+
+FPS = 60
+PLAYER_SPEED = 2
+SCALE = 3
+
+TITLE ="Dungeon Crawler"
+RED = (255, 0, 0)
+BG = (0,0,0)
