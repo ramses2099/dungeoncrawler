@@ -1,7 +1,8 @@
 # Example file showing a basic pygame "game loop"
 import pygame
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TITLE, BG, FPS, PLAYER_SPEED, SCALE
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TITLE, BG, FPS, PLAYER_SPEED, SCALE, WEAPON_SCALE
 from character import Character
+from weapon import Weapon
 
 # pygame setup
 pygame.init()
@@ -22,20 +23,38 @@ def scale_img(image, scale):
     h = image.get_height() * scale
     return pygame.transform.scale(image, (w, h))
 
-animation_list = []
-for i in range(4):
-    pass
+# load weapon images
+bow_image = pygame.image.load("assets/images/weapons/bow.png").convert_alpha()
+bow_image = scale_img(bow_image, WEAPON_SCALE)
 
-player_image = pygame.image.load(
-    "assets/images/characters/elf/idle/0.png"
-).convert_alpha()
-player_image = scale_img(player_image, SCALE)
+# load character images
+mob_animations = []
+mob_types =["elf","imp","skeleton","goblin","muddy","tiny_zombie", "big_demon"]
+
+for mob in mob_types:
+    animation_types = ["idle", "run"]
+    animation_list = []
+    for animation in animation_types:
+        # reset temporar list of images
+        temp_list = []
+        for i in range(4):
+            img = pygame.image.load(f"assets/images/characters/{mob}/{animation}/{i}.png").convert_alpha()
+            img = scale_img(img, SCALE)
+            temp_list.append(img)
+            
+        animation_list.append(temp_list)
+    mob_animations.append(animation_list)
 
 dx = 0
 dy = 0
 
+
 # create player
-player = Character(100, 100, player_image)
+player = Character(100, 100, mob_animations, 0)
+
+# create player's weapon
+bow = Weapon(bow_image)
+
 
 while running:
     if moving_right == True:
@@ -75,11 +94,16 @@ while running:
     # fill the screen with a color to wipe away anything from last frame
     screen.fill(BG)
 
-    # UPDATE PLAYER
+    # PLAYER MOVE
     player.move(dx, dy)
+
+    #PLAYER UPDATE
+    player.update()
+    bow.update(player)
 
     # RENDER YOUR GAME HERE
     player.draw(screen)
+    bow.draw(screen)
 
     # flip() the display to put your work on screen
     pygame.display.flip()
