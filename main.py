@@ -9,9 +9,12 @@ from constants import (
     PLAYER_SPEED,
     SCALE,
     WEAPON_SCALE,
+    RED,
+    ITEM_SCALE,
 )
 from character import Character
 from weapon import Weapon
+from damagetext import DamageText
 
 # pygame setup
 pg.init()
@@ -20,6 +23,9 @@ pg.display.set_caption(TITLE)
 # create clock for maintaining frame rate
 clock = pg.time.Clock()
 running: bool = True
+
+# define font
+font: pg.font.Font = pg.font.Font("assets/fonts/AtariClassic.ttf", 20)
 
 moving_left: bool = False
 moving_right: bool = False
@@ -34,9 +40,23 @@ def scale_img(image: pg.Surface, scale: int) -> pg.Surface:
     return pg.transform.scale(image, (w, h))
 
 
+# load heart images
+heart_empty = pg.image.load("assets/images/items/heart_empty.png").convert_alpha()
+heart_empty = scale_img(heart_empty, ITEM_SCALE)
+
+heart_half = pg.image.load("assets/images/items/heart_half.png").convert_alpha()
+heart_half = scale_img(heart_half, ITEM_SCALE)
+
+heart_full = pg.image.load("assets/images/items/heart_full.png").convert_alpha()
+heart_full = scale_img(heart_full, ITEM_SCALE)
+
 # load weapon images
 bow_image = pg.image.load("assets/images/weapons/bow.png").convert_alpha()
 bow_image = scale_img(bow_image, WEAPON_SCALE)
+
+# load weapon images
+arrow_image = pg.image.load("assets/images/weapons/arrow.png").convert_alpha()
+arrow_image = scale_img(arrow_image, WEAPON_SCALE)
 
 # load character images
 mob_animations: list = []
@@ -66,14 +86,40 @@ for mob in mob_types:
         animation_list.append(temp_list)
     mob_animations.append(animation_list)
 
+
+# function for displaying game info
+def draw_info() -> None:
+    # draw lives
+    half_heart_drawn:bool = False
+    for i in range(5):
+        if player.health >= ((i + 1) * 20):
+            screen.blit(heart_full, (10 + i * 50, 0))
+        elif (player.health % 20 > 0) and half_heart_drawn == False:
+            screen.blit(heart_half, (10 + i * 50, 0))
+            half_heart_drawn = True
+        else:
+            screen.blit(heart_empty, (10 + i * 50, 0))
+
+
 dx = 0
 dy = 0
 
 # create player
-player = Character(100, 100, mob_animations, 0)
+player: Character = Character(100, 100, 10, mob_animations, 0)
+
+# create enemy
+enemy: Character = Character(300, 300, 100, mob_animations, 1)
 
 # create player's weapon
-bow = Weapon(bow_image)
+bow: Weapon = Weapon(bow_image, arrow_image)
+
+# create sprite groups
+arrow_group: pg.sprite.Group = pg.sprite.Group()
+damage_text_group: pg.sprite.Group = pg.sprite.Group()
+
+# create empty enemy list
+enemy_list: list[Character] = []
+enemy_list.append(enemy)
 
 while running:
     if moving_right == True:
@@ -118,11 +164,33 @@ while running:
 
     # PLAYER UPDATE
     player.update()
-    bow.update(player)
+    arrow = bow.update(player)
+    if arrow != None:
+        arrow_group.add(arrow)
+    for arr in arrow_group:
+        damage, damage_pos = arr.update(enemy_list)
+        if damage > 0:
+            damage_text = DamageText(damage_pos.centerx, damage_pos.y, damage, RED)
+            damage_text_group.add(damage_text)
 
     # RENDER YOUR GAME HERE
     player.draw(screen)
     bow.draw(screen)
+    damage_text_group.update()
+
+    # RENDER ENEMY
+    for ene in enemy_list:
+        ene.draw(screen)
+
+    # RENDER ARROW
+    for arr in arrow_group:
+        arr.draw(screen)
+
+    # RENDER DAMAGE TEXT
+    damage_text_group.draw(screen)
+
+    # RENDER HEART
+    draw_info()
 
     # flip() the display to put your work on screen
     pg.display.flip()

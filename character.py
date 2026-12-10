@@ -6,7 +6,9 @@ from constants import RED, OFFSET, SCALE
 class Character:
     """Class Character"""
 
-    def __init__(self, x: int, y: int, mob_animations: list, char_type: int) -> None:
+    def __init__(
+        self, x: int, y: int, health: int, mob_animations: list, char_type: int
+    ) -> None:
         self.char_type: int = char_type
         self.flip: bool = False
         self.animation_list: list = mob_animations[self.char_type]
@@ -14,6 +16,8 @@ class Character:
         self.action: int = 0  # 0:idle 1:run
         self.running: bool = False
         self.update_time: int = pg.time.get_ticks()
+        self.health: int = health
+        self.alive: bool = True
         self.image: pg.Surface = self.animation_list[self.action][self.frame_index]
         self.rect = pg.Rect(0, 0, 40, 40)
         self.rect.center = (x, y)
@@ -38,6 +42,11 @@ class Character:
         self.rect.y += dy
 
     def update(self) -> None:
+        # check if character has died
+        if self.health <= 0:
+            self.health = 0
+            self.alive = False
+
         # check what action the playe is preforming
         if self.running == True:
             self.update_action(1)  # 1:run
