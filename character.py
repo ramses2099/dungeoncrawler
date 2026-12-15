@@ -10,6 +10,7 @@ class Character:
         self, x: int, y: int, health: int, mob_animations: list, char_type: int
     ) -> None:
         self.char_type: int = char_type
+        self.score: int = 0
         self.flip: bool = False
         self.animation_list: list = mob_animations[self.char_type]
         self.frame_index: int = 0

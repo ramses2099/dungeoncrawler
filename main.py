@@ -11,10 +11,14 @@ from constants import (
     WEAPON_SCALE,
     RED,
     ITEM_SCALE,
+    PANEL,
+    WHITE,
+    POTION_SCALE,
 )
 from character import Character
 from weapon import Weapon
 from damagetext import DamageText
+from items import Item
 
 # pygame setup
 pg.init()
@@ -58,6 +62,17 @@ bow_image = scale_img(bow_image, WEAPON_SCALE)
 arrow_image = pg.image.load("assets/images/weapons/arrow.png").convert_alpha()
 arrow_image = scale_img(arrow_image, WEAPON_SCALE)
 
+# load coin images
+coin_images: list = []
+for x in range(4):
+    img = pg.image.load(f"assets/images/items/coin_f{x}.png").convert_alpha()
+    img = scale_img(img, ITEM_SCALE)
+    coin_images.append(img)
+
+# load potion images
+potion_image = pg.image.load("assets/images/items/potion_red.png").convert_alpha()
+potion_image = scale_img(potion_image, POTION_SCALE)
+
 # load character images
 mob_animations: list = []
 mob_types: list = [
@@ -89,8 +104,10 @@ for mob in mob_types:
 
 # function for displaying game info
 def draw_info() -> None:
+    pg.draw.rect(screen, PANEL, (0, 0, SCREEN_WIDTH, 50))
+    pg.draw.line(screen, WHITE, (0, 50), (SCREEN_WIDTH, 50))
     # draw lives
-    half_heart_drawn:bool = False
+    half_heart_drawn: bool = False
     for i in range(5):
         if player.health >= ((i + 1) * 20):
             screen.blit(heart_full, (10 + i * 50, 0))
@@ -99,13 +116,21 @@ def draw_info() -> None:
             half_heart_drawn = True
         else:
             screen.blit(heart_empty, (10 + i * 50, 0))
+    # show score
+    draw_text(f"X{player.score}", font, WHITE, SCREEN_WIDTH - 100, 15)
+
+
+# function for outputting text onto the screen
+def draw_text(text: str, font: pg.font.Font, text_col: int, x: int, y: int) -> None:
+    img: pg.Surface = font.render(text, True, text_col)
+    screen.blit(img, (x, y))
 
 
 dx = 0
 dy = 0
 
 # create player
-player: Character = Character(100, 100, 10, mob_animations, 0)
+player: Character = Character(100, 100, 100, mob_animations, 0)
 
 # create enemy
 enemy: Character = Character(300, 300, 100, mob_animations, 1)
@@ -116,6 +141,22 @@ bow: Weapon = Weapon(bow_image, arrow_image)
 # create sprite groups
 arrow_group: pg.sprite.Group = pg.sprite.Group()
 damage_text_group: pg.sprite.Group = pg.sprite.Group()
+item_group: pg.sprite.Group = pg.sprite.Group()
+
+
+# item test
+potion = Item(200, 200, 1, [potion_image])
+item_group.add(potion)
+
+# coin test
+coin = Item(400, 400, 0, coin_images)
+item_group.add(coin)
+
+
+# SCORE COIN
+score_coin = Item(SCREEN_WIDTH - 115, 23, 0, coin_images)
+item_group.add(score_coin)
+
 
 # create empty enemy list
 enemy_list: list[Character] = []
@@ -177,6 +218,7 @@ while running:
     player.draw(screen)
     bow.draw(screen)
     damage_text_group.update()
+    item_group.update(player)
 
     # RENDER ENEMY
     for ene in enemy_list:
@@ -189,8 +231,12 @@ while running:
     # RENDER DAMAGE TEXT
     damage_text_group.draw(screen)
 
+    # RENDER ITEMS
+    item_group.draw(screen)
+
     # RENDER HEART
     draw_info()
+    score_coin.draw(screen)
 
     # flip() the display to put your work on screen
     pg.display.flip()
